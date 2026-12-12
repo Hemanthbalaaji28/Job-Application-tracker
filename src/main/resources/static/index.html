@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JobTrack — Job Application Management System</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Header -->
+        <header class="topbar">
+            <div class="topbar-inner">
+                <div class="brand">
+                    <div class="brand-icon" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                            <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1>JobTrack</h1>
+                        <p class="subtitle">Job Application Management System</p>
+                    </div>
+                </div>
+                <button id="openAddModalBtn" class="btn btn-primary" type="button">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    Add Application
+                </button>
+            </div>
+        </header>
+
+        <main class="container">
+            <!-- Dashboard Statistics -->
+            <section class="stats-grid" aria-label="Application Statistics">
+                <button type="button" class="stat-card stat-total active" data-status="">
+                    <span class="stat-label">Total</span>
+                    <strong class="stat-value" id="statTotal">0</strong>
+                </button>
+                <button type="button" class="stat-card stat-applied" data-status="APPLIED">
+                    <span class="stat-label">Applied</span>
+                    <strong class="stat-value" id="statApplied">0</strong>
+                </button>
+                <button type="button" class="stat-card stat-assessment" data-status="ASSESSMENT">
+                    <span class="stat-label">Assessment</span>
+                    <strong class="stat-value" id="statAssessment">0</strong>
+                </button>
+                <button type="button" class="stat-card stat-interview" data-status="INTERVIEW">
+                    <span class="stat-label">Interview</span>
+                    <strong class="stat-value" id="statInterview">0</strong>
+                </button>
+                <button type="button" class="stat-card stat-offer" data-status="OFFER">
+                    <span class="stat-label">Offer</span>
+                    <strong class="stat-value" id="statOffer">0</strong>
+                </button>
+                <button type="button" class="stat-card stat-rejected" data-status="REJECTED">
+                    <span class="stat-label">Rejected</span>
+                    <strong class="stat-value" id="statRejected">0</strong>
+                </button>
+            </section>
+
+            <!-- Search and Filter Controls -->
+            <section class="toolbar card" aria-label="Search and Filter">
+                <div class="search-box">
+                    <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                        type="search"
+                        id="searchInput"
+                        placeholder="Search by company, job title, or location..."
+                        autocomplete="off"
+                    >
+                </div>
+
+                <div class="filter-controls">
+                    <label for="statusFilter" class="sr-only">Filter by status</label>
+                    <select id="statusFilter">
+                        <option value="">All Statuses</option>
+                        <option value="APPLIED">Applied</option>
+                        <option value="ASSESSMENT">Assessment</option>
+                        <option value="INTERVIEW">Interview</option>
+                        <option value="OFFER">Offer</option>
+                        <option value="REJECTED">Rejected</option>
+                        <option value="WITHDRAWN">Withdrawn</option>
+                    </select>
+                    <button id="clearFiltersBtn" class="btn btn-secondary hidden" type="button">Reset</button>
+                </div>
+            </section>
+
+            <!-- Applications Table -->
+            <section class="card table-card" aria-label="Job Applications List">
+                <div class="table-header">
+                    <h2>Applications</h2>
+                    <span id="resultsCount" class="results-count">0 applications</span>
+                </div>
+
+                <div id="loadingState" class="state-box hidden">
+                    <div class="spinner"></div>
+                    <p>Loading applications...</p>
+                </div>
+
+                <div id="emptyState" class="state-box hidden">
+                    <div class="empty-icon" aria-hidden="true">📋</div>
+                    <h3>No job applications found</h3>
+                    <p>Add your first application or adjust your search and status filters.</p>
+                    <button id="emptyAddBtn" class="btn btn-primary" type="button">+ Add Application</button>
+                </div>
+
+                <div class="table-responsive" id="tableWrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Company &amp; Role</th>
+                                <th>Type &amp; Location</th>
+                                <th>Salary</th>
+                                <th>Applied</th>
+                                <th>Interview</th>
+                                <th>Status</th>
+                                <th class="actions-col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applicationsTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add / Edit Application Modal -->
+    <div id="applicationModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalTitle">Add Job Application</h2>
+                <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Close modal">&times;</button>
+            </div>
+            <form id="applicationForm" novalidate>
+                <input type="hidden" id="applicationId">
+                <div id="formErrorBanner" class="alert-error hidden"></div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="companyName">Company Name <span class="required">*</span></label>
+                        <input type="text" id="companyName" name="companyName" maxlength="150" required placeholder="e.g., Stripe">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="jobTitle">Job Title <span class="required">*</span></label>
+                        <input type="text" id="jobTitle" name="jobTitle" maxlength="150" required placeholder="e.g., Java Backend Engineer">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="jobType">Job Type</label>
+                        <select id="jobType" name="jobType">
+                            <option value="">Select type</option>
+                            <option value="Full-time">Full-time</option>
+                            <option value="Part-time">Part-time</option>
+                            <option value="Contract">Contract</option>
+                            <option value="Internship">Internship</option>
+                            <option value="Remote">Remote</option>
+                            <option value="Hybrid">Hybrid</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="location">Location</label>
+                        <input type="text" id="location" name="location" maxlength="150" placeholder="e.g., Bengaluru / Remote">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="salary">Annual Salary</label>
+                        <input type="number" id="salary" name="salary" min="0" step="0.01" placeholder="e.g., 120000">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="status">Status <span class="required">*</span></label>
+                        <select id="status" name="status" required>
+                            <option value="APPLIED">Applied</option>
+                            <option value="ASSESSMENT">Assessment</option>
+                            <option value="INTERVIEW">Interview</option>
+                            <option value="OFFER">Offer</option>
+                            <option value="REJECTED">Rejected</option>
+                            <option value="WITHDRAWN">Withdrawn</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="applicationDate">Application Date <span class="required">*</span></label>
+                        <input type="date" id="applicationDate" name="applicationDate" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="interviewDate">Interview Date</label>
+                        <input type="date" id="interviewDate" name="interviewDate">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="jobUrl">Job Posting URL</label>
+                        <input type="url" id="jobUrl" name="jobUrl" maxlength="500" placeholder="https://careers.example.com/jobs/123">
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="notes">Notes</label>
+                        <textarea id="notes" name="notes" rows="4" maxlength="5000" placeholder="Recruiter contact, tech stack, interview prep notes..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="cancelModalBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveApplicationBtn">Save Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Details / Notes Modal -->
+    <div id="detailsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailsModalTitle">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h2 id="detailsModalTitle">Application Details</h2>
+                <button type="button" class="icon-btn" id="closeDetailsBtn" aria-label="Close details">&times;</button>
+            </div>
+            <div id="detailsContent" class="details-body"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="closeDetailsFooterBtn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+        <div class="modal modal-xs">
+            <div class="modal-header">
+                <h2 id="deleteModalTitle">Delete Application</h2>
+                <button type="button" class="icon-btn" id="closeDeleteBtn" aria-label="Close delete dialog">&times;</button>
+            </div>
+            <p class="delete-message">
+                Are you sure you want to delete the application for
+                <strong id="deleteTargetName"></strong>? This action cannot be undone.
+            </p>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
